@@ -158,6 +158,9 @@ sources = {
 		#"karen_pocket_save",
 		#"karen_compare_pocket_rmsd",
  	],
+	"pilot/billbsu" : [
+		"bootcamp"
+	],
 	"pilot/blivens" : [
 		#"convert", # /* Spencer Bliven,Documentation Location,Demo Location */
 		#"disulfide_scorer", # /* Spencer Bliven,Documentation Location,Demo Location */
