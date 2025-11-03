@@ -10,6 +10,6 @@
 #include <iostream>
 
 int main() {
-	std::cout << "Hello World!" << std::endl;
+	std::cout << "testing2" << std::endl;
 	return 0;
 } 
