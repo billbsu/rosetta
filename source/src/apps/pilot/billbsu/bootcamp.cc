@@ -22,6 +22,10 @@
 #include <core/scoring/ScoreFunction.fwd.hh>
 #include <core/scoring/ScoreFunction.hh>
 #include <core/scoring/ScoreFunctionFactory.hh>
+#include <core/pack/task/PackerTask.fwd.hh>
+#include <core/pack/task/PackerTask.hh>
+#include <core/pack/task/TaskFactory.hh>
+#include <core/pack/pack_rotamers.hh>
 
 #include <numeric/random/random.hh>
 
@@ -29,7 +33,6 @@
 #include <protocols/moves/MonteCarlo.hh>
 #include <protocols/moves/PyMOLMover.fwd.hh>
 #include <protocols/moves/PyMOLMover.hh>
-
 
 int main( int argc, char** argv) {
 	devel::init( argc, argv );
@@ -45,24 +48,31 @@ int main( int argc, char** argv) {
 	core::scoring::ScoreFunctionOP sfxn = core::scoring::get_score_function();
 	protocols::moves::MonteCarlo my_mont(*mypose, *sfxn, 1);
 
-	protocols::moves::PyMOLObserverOP the_observer = protocols::moves::AddPyMOLObserver(*mypose, true, 0);
+	protocols::moves::PyMOLObserverOP the_observer = protocols::moves::AddPyMOLObserver(*mypose);
 	
 	core::Size pose_size = mypose->size();
 	
 
+
 	int iters_since_best = 0;
 	int iters_since_any_improvement = 0;
-	while (iters_since_best < 10000 and iters_since_any_improvement < 100) {
+	while (iters_since_best < 10000 and iters_since_any_improvement < 1000) {
 		core::Size randres = static_cast< core::Size > (numeric::random::uniform() * pose_size + 1);
-		core::Real pert1 = numeric::random::gaussian()*90;
-		core::Real pert2 = numeric::random::gaussian()*90;
+		core::Real pert1 = numeric::random::gaussian()*1;
+		core::Real pert2 = numeric::random::gaussian()*1;
 		core::Real orig_phi = mypose->phi(randres);
 		core::Real orig_psi = mypose->psi(randres);
 		mypose->set_phi(randres, orig_phi + pert1);
 		mypose->set_psi(randres, orig_psi + pert2);
 		
-		my_mont.boltzmann(*mypose);
 		
+		
+		core::pack::task::PackerTaskOP repack_task = core::pack::task::TaskFactory::create_packer_task(*mypose);
+		repack_task->restrict_to_repacking();
+		core::pack::pack_rotamers( *mypose, *sfxn, repack_task );
+
+		my_mont.boltzmann(*mypose);
+
 		the_observer->pymol().apply(*mypose);
 
 		if (my_mont.mc_accepted() == 3) {
