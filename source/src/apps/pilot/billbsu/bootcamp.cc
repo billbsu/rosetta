@@ -26,6 +26,10 @@
 #include <core/pack/task/PackerTask.hh>
 #include <core/pack/task/TaskFactory.hh>
 #include <core/pack/pack_rotamers.hh>
+#include <core/kinematics/MoveMap.hh>
+#include <core/optimization/MinimizerOptions.hh>
+#include <core/optimization/AtomTreeMinimizer.hh>
+
 
 #include <numeric/random/random.hh>
 
@@ -53,7 +57,14 @@ int main( int argc, char** argv) {
 	core::Size pose_size = mypose->size();
 	
 
+	core::kinematics::MoveMap mm;
+	mm.set_bb( true );
+	mm.set_chi( true );
+	core::optimization::MinimizerOptions min_opts( "lbfgs_armijo_atol", 0.01, true );
+	core::optimization::AtomTreeMinimizer atm;
 
+
+	core::pose::Pose copy_pose;
 	int iters_since_best = 0;
 	int iters_since_any_improvement = 0;
 	while (iters_since_best < 10000 and iters_since_any_improvement < 1000) {
@@ -71,6 +82,10 @@ int main( int argc, char** argv) {
 		repack_task->restrict_to_repacking();
 		core::pack::pack_rotamers( *mypose, *sfxn, repack_task );
 
+		copy_pose = *mypose;
+		atm.run( copy_pose, mm, *sfxn, min_opts );
+		*mypose = copy_pose;
+
 		my_mont.boltzmann(*mypose);
 
 		the_observer->pymol().apply(*mypose);
@@ -85,13 +100,14 @@ int main( int argc, char** argv) {
 			iters_since_any_improvement++;
 			iters_since_best++;
 		}
-		std::cout<<sfxn->score(*mypose);
+		std::cout<<sfxn->score(*mypose) << std::endl;
 		std::cout << iters_since_best << std::endl;
 		
 	}
 	core::pose::Pose best_pose = my_mont.lowest_score_pose();
 	core::Real best_score = my_mont.lowest_score();
 	std::cout << best_score << std::endl;
+
 
 	return 0;
 } 
