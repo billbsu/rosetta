@@ -23,6 +23,13 @@
 #include <core/scoring/ScoreFunction.hh>
 #include <core/scoring/ScoreFunctionFactory.hh>
 
+#include <numeric/random/random.hh>
+
+#include <protocols/moves/MonteCarlo.fwd.hh>
+#include <protocols/moves/MonteCarlo.hh>
+#include <protocols/moves/PyMOLMover.fwd.hh>
+#include <protocols/moves/PyMOLMover.hh>
+
 
 int main( int argc, char** argv) {
 	devel::init( argc, argv );
@@ -33,12 +40,49 @@ int main( int argc, char** argv) {
 		std::cout << "You didn’t provide a PDB file with the -in::file::s option" << std::endl;
 		return 1;
 	}
-
+	
 	core::pose::PoseOP mypose = core::import_pose::pose_from_file(filenames[1]);
 	core::scoring::ScoreFunctionOP sfxn = core::scoring::get_score_function();
-	core::Real score = sfxn->score( *mypose );
+	protocols::moves::MonteCarlo my_mont(*mypose, *sfxn, 1);
 
-	std::cout << score <<std::endl;
+	protocols::moves::PyMOLObserverOP the_observer = protocols::moves::AddPyMOLObserver(*mypose, true, 0);
+	
+	core::Size pose_size = mypose->size();
+	
+
+	int iters_since_best = 0;
+	int iters_since_any_improvement = 0;
+	while (iters_since_best < 10000 and iters_since_any_improvement < 100) {
+		core::Size randres = static_cast< core::Size > (numeric::random::uniform() * pose_size + 1);
+		core::Real pert1 = numeric::random::gaussian()*90;
+		core::Real pert2 = numeric::random::gaussian()*90;
+		core::Real orig_phi = mypose->phi(randres);
+		core::Real orig_psi = mypose->psi(randres);
+		mypose->set_phi(randres, orig_phi + pert1);
+		mypose->set_psi(randres, orig_psi + pert2);
+		
+		my_mont.boltzmann(*mypose);
+		
+		the_observer->pymol().apply(*mypose);
+
+		if (my_mont.mc_accepted() == 3) {
+			iters_since_best = 0;
+			iters_since_any_improvement = 0;
+		} else if(my_mont.mc_accepted() == 2) {
+			iters_since_any_improvement = 0;
+			iters_since_best++;
+		} else {
+			iters_since_any_improvement++;
+			iters_since_best++;
+		}
+		std::cout<<sfxn->score(*mypose);
+		std::cout << iters_since_best << std::endl;
+		
+	}
+	core::pose::Pose best_pose = my_mont.lowest_score_pose();
+	core::Real best_score = my_mont.lowest_score();
+	std::cout << best_score << std::endl;
+
 	return 0;
 } 
 
