@@ -11,10 +11,13 @@
 /// @brief
 /// @author Andrew Leaver-Fay (aleaverfay@gmail.com)
 
+#include <iostream>
+#include <vector>
 
 // Test headers
 #include <cxxtest/TestSuite.h>
 
+#include <utility/vector1.hh>
 
 #include <test/util/pose_funcs.hh>
 #include <test/core/init_util.hh>
@@ -56,9 +59,76 @@ public:
 
 
 	// --------------- Test Cases --------------- //
-	void test_hellow_world() {
-		TS_TRACE("hello world");
-	};
 
+	void test_basic_1() {
+		std::string in_string = "HHHHHHH   HHHHHHHHHHHH      HHHHHHHHHHHHEEEEEEEEEEHHHHHHH EEEEHHH ";
+		int correct_mat[7][2] = {{1,7},{11,22},{29,40},{41,50},{51,57},{59,62},{63,65}};
+		utility::vector1< std::pair< core::Size, core::Size > > correct_pairs = arr_to_vector_pairs(correct_mat,7);
+		utility::vector1< std::pair< core::Size, core::Size > > out_pairs = identify_secondary_structure_spans(in_string);
+		TS_ASSERT_EQUALS(correct_pairs, out_pairs);
+		
+	}
+
+	void test_basic_2() {
+		std::string in_string = "EEEEEEEEE EEEEEEEE EEEEEEEEE H EEEEE H H H EEEEEEEE";
+		int correct_mat[9][2] = {{1,9},{11,18},{20,28},{30,30},{32,36},{38,38},{40,40}, {42,42}, {44,51}};
+		utility::vector1< std::pair< core::Size, core::Size > > correct_pairs = arr_to_vector_pairs(correct_mat,9);
+		utility::vector1< std::pair< core::Size, core::Size > > out_pairs = identify_secondary_structure_spans(in_string);
+		TS_ASSERT_EQUALS(correct_pairs, out_pairs);
+		
+	}
+
+
+
+	void test_ignore() {
+		std::string in_string = "   EEEEE   HHHHHHHH  EEEEE   IGNOR EEEEEE   HHHHHHHHHHH  EEEEE  HHHH   ";
+		int correct_mat[7][2] = {{4,8},{12,19},{22,26},{36,41},{45,55},{58,62},{65,68}};
+		utility::vector1< std::pair< core::Size, core::Size > > correct_pairs = arr_to_vector_pairs(correct_mat,7);
+		utility::vector1< std::pair< core::Size, core::Size > > out_pairs = identify_secondary_structure_spans(in_string);
+		TS_ASSERT_EQUALS(correct_pairs, out_pairs);
+		
+	}
+
+
+	private:
+	utility::vector1< std::pair< core::Size, core::Size > >
+	arr_to_vector_pairs(int arr[][2], int row_size) {
+		utility::vector1<std::pair< core::Size,core::Size>> out_vec;
+		for (int i {0}; i < row_size; i++) {
+			out_vec.push_back(std::pair<core::Size, core::Size> (arr[i][0], arr[i][1]));
+		}
+		return out_vec;
+		
+	}
+	utility::vector1< std::pair< core::Size, core::Size > >
+	identify_secondary_structure_spans( std::string const & ss_string )	{
+		utility::vector1< std::pair< core::Size, core::Size > > ss_boundaries;
+		core::Size strand_start = -1;
+		for ( core::Size ii = 0; ii < ss_string.size(); ++ii ) {
+			if ( ss_string[ ii ] == 'E' || ss_string[ ii ] == 'H'  ) {
+			if ( int( strand_start ) == -1 ) {
+				strand_start = ii;
+			} else if ( ss_string[ii] != ss_string[strand_start] ) {
+				ss_boundaries.push_back( std::make_pair( strand_start+1, ii ) );
+				strand_start = ii;
+			}
+			} else {
+			if ( int( strand_start ) != -1 ) {
+				ss_boundaries.push_back( std::make_pair( strand_start+1, ii ) );
+				strand_start = -1;
+			}
+			}
+		}
+		if ( int( strand_start ) != -1 ) {
+			// last residue was part of a ss-eleemnt                                                                                                                                
+			ss_boundaries.push_back( std::make_pair( strand_start+1, ss_string.size() ));
+		}
+		for ( core::Size ii = 1; ii <= ss_boundaries.size(); ++ii ) {
+			std::cout << "SS Element " << ii << " from residue "
+			<< ss_boundaries[ ii ].first << " to "
+			<< ss_boundaries[ ii ].second << std::endl;
+		}
+		return ss_boundaries;
+	}
 
 };
