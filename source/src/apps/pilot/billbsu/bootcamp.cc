@@ -52,7 +52,7 @@ int main( int argc, char** argv) {
 	core::scoring::ScoreFunctionOP sfxn = core::scoring::get_score_function();
 	protocols::moves::MonteCarlo my_mont(*mypose, *sfxn, 1);
 
-	protocols::moves::PyMOLObserverOP the_observer = protocols::moves::AddPyMOLObserver(*mypose);
+	//protocols::moves::PyMOLObserverOP the_observer = protocols::moves::AddPyMOLObserver(*mypose);
 	
 	core::Size pose_size = mypose->size();
 	
@@ -63,14 +63,16 @@ int main( int argc, char** argv) {
 	core::optimization::MinimizerOptions min_opts( "lbfgs_armijo_atol", 0.01, true );
 	core::optimization::AtomTreeMinimizer atm;
 
-
+	int num_iters = 0;
+	int num_rejections = 0;
+	float energy_sum = 0;
 	core::pose::Pose copy_pose;
 	int iters_since_best = 0;
 	int iters_since_any_improvement = 0;
 	while (iters_since_best < 10000 and iters_since_any_improvement < 1000) {
 		core::Size randres = static_cast< core::Size > (numeric::random::uniform() * pose_size + 1);
-		core::Real pert1 = numeric::random::gaussian()*1;
-		core::Real pert2 = numeric::random::gaussian()*1;
+		core::Real pert1 = numeric::random::gaussian()*10;
+		core::Real pert2 = numeric::random::gaussian()*10;
 		core::Real orig_phi = mypose->phi(randres);
 		core::Real orig_psi = mypose->psi(randres);
 		mypose->set_phi(randres, orig_phi + pert1);
@@ -88,7 +90,7 @@ int main( int argc, char** argv) {
 
 		my_mont.boltzmann(*mypose);
 
-		the_observer->pymol().apply(*mypose);
+		//the_observer->pymol().apply(*mypose);
 
 		if (my_mont.mc_accepted() == 3) {
 			iters_since_best = 0;
@@ -96,13 +98,29 @@ int main( int argc, char** argv) {
 		} else if(my_mont.mc_accepted() == 2) {
 			iters_since_any_improvement = 0;
 			iters_since_best++;
+		} else if (my_mont.mc_accepted() == 0) {
+			num_rejections++;
+
 		} else {
 			iters_since_any_improvement++;
 			iters_since_best++;
 		}
-		std::cout<<sfxn->score(*mypose) << std::endl;
-		std::cout << iters_since_best << std::endl;
+		// std::cout<<sfxn->score(*mypose) << std::endl;
+		// std::cout << iters_since_best << std::endl;
 		
+		energy_sum += my_mont.last_score(); 
+		num_iters++;
+		
+		if (num_iters % 100 == 0) {
+			float rejection_rate = num_rejections / 100.0;
+			float average_energy = energy_sum / 100.0;
+			std::cout << "rejection rate: " << rejection_rate << std::endl;
+			std::cout << "average_energy: " << average_energy << std::endl; 
+			num_rejections = 0;
+			energy_sum = 0;
+
+		}
+
 	}
 	core::pose::Pose best_pose = my_mont.lowest_score_pose();
 	core::Real best_score = my_mont.lowest_score();
