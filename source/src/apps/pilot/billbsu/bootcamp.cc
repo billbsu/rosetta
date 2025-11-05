@@ -53,10 +53,12 @@ int main( int argc, char** argv) {
 	}
 	
 	core::pose::PoseOP mypose = core::import_pose::pose_from_file(filenames[1]);
-	// core::kinematics::FoldTree my_ft = protocols::bootcamp fold_tree_from_ss(*mypose);
-	// core::pose::correctly_add_cutpoint_variants(*mypose);
+	core::kinematics::FoldTree my_ft = protocols::bootcamp::fold_tree_from_ss(*mypose);
+	mypose->fold_tree(my_ft);
+	core::pose::correctly_add_cutpoint_variants(*mypose);
+	
 	core::scoring::ScoreFunctionOP sfxn = core::scoring::get_score_function();
-	(*sfxn)[core::scoring::ScoreType::linear_chainbreak] = 1;
+	sfxn->set_weight(core::scoring::ScoreType::linear_chainbreak, 1);
 	protocols::moves::MonteCarlo my_mont(*mypose, *sfxn, 1);
 
 	protocols::moves::PyMOLObserverOP the_observer = protocols::moves::AddPyMOLObserver(*mypose);
@@ -67,6 +69,7 @@ int main( int argc, char** argv) {
 	core::kinematics::MoveMap mm;
 	mm.set_bb( true );
 	mm.set_chi( true );
+	mm.set_jump( true );
 	core::optimization::MinimizerOptions min_opts( "lbfgs_armijo_atol", 0.01, true );
 	core::optimization::AtomTreeMinimizer atm;
 	
@@ -114,7 +117,7 @@ int main( int argc, char** argv) {
 			iters_since_any_improvement++;
 			iters_since_best++;
 		}
-		// std::cout<<sfxn->score(*mypose) << std::endl;
+		std::cout<<sfxn->score(*mypose) << std::endl;
 		// std::cout << iters_since_best << std::endl;
 		
 		energy_sum += my_mont.last_score(); 
