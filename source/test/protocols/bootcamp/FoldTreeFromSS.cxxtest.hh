@@ -13,6 +13,7 @@
 
 #include <iostream>
 #include <vector>
+#include <array>
 
 // Test headers
 #include <cxxtest/TestSuite.h>
@@ -26,6 +27,9 @@
 
 /// Project headers
 #include <core/types.hh>
+#include <core/kinematics/FoldTree.hh>
+#include <core/pose/Pose.hh>
+#include <core/scoring/dssp/Dssp.hh>
 
 // C++ headers
 
@@ -60,7 +64,7 @@ public:
 
 	// --------------- Test Cases --------------- //
 
-	void test_basic_1() {
+	void test_dssp_string_parser_1() {
 		std::string in_string = "HHHHHHH   HHHHHHHHHHHH      HHHHHHHHHHHHEEEEEEEEEEHHHHHHH EEEEHHH ";
 		int correct_mat[7][2] = {{1,7},{11,22},{29,40},{41,50},{51,57},{59,62},{63,65}};
 		utility::vector1< std::pair< core::Size, core::Size > > correct_pairs = arr_to_vector_pairs(correct_mat,7);
@@ -69,7 +73,7 @@ public:
 		
 	}
 
-	void test_basic_2() {
+	void test_dssp_string_parser_2() {
 		std::string in_string = "EEEEEEEEE EEEEEEEE EEEEEEEEE H EEEEE H H H EEEEEEEE";
 		int correct_mat[9][2] = {{1,9},{11,18},{20,28},{30,30},{32,36},{38,38},{40,40}, {42,42}, {44,51}};
 		utility::vector1< std::pair< core::Size, core::Size > > correct_pairs = arr_to_vector_pairs(correct_mat,9);
@@ -80,6 +84,8 @@ public:
 
 
 
+
+
 	void test_ignore() {
 		std::string in_string = "   EEEEE   HHHHHHHH  EEEEE   IGNOR EEEEEE   HHHHHHHHHHH  EEEEE  HHHH   ";
 		int correct_mat[7][2] = {{4,8},{12,19},{22,26},{36,41},{45,55},{58,62},{65,68}};
@@ -87,6 +93,11 @@ public:
 		utility::vector1< std::pair< core::Size, core::Size > > out_pairs = identify_secondary_structure_spans(in_string);
 		TS_ASSERT_EQUALS(correct_pairs, out_pairs);
 		
+	}
+
+		void test_ft_from_string_1() {
+		std::string in_string = "   EEEEEEE    EEEEEEE         EEEEEEEEE    EEEEEEEEEE   HHHHHH         EEEEEEEEE         EEEEE     ";
+		std::cout << fold_tree_from_dssp_string(in_string, in_string.length()) << std::endl;
 	}
 
 
@@ -130,5 +141,72 @@ public:
 		}
 		return ss_boundaries;
 	}
+	
+	void
+	add_edge_verify (core::kinematics::FoldTree& ft, int start, int end, int num_jumps) {
+		if(start != end) {
+			ft.add_edge(start, end, num_jumps);
+		}
+	}
+	core::kinematics::FoldTree
+	fold_tree_from_dssp_string(std::string dssp_string, core::Size num_residues) {
+		core::kinematics::FoldTree ft;
+		utility::vector1< std::pair< core::Size, core::Size > > sse_vector = identify_secondary_structure_spans(dssp_string);
+		std::vector<std::array<int, 4>> segments;
+
+		
+		
+		int first_sse_start = (int) sse_vector[1].first;
+		int first_sse_end = (int) sse_vector[1].second;
+		int first_sse_mid = (int) (first_sse_start + first_sse_end) /2 ;
+		add_edge_verify(ft,first_sse_mid,1,core::kinematics::Edge::PEPTIDE);
+		if (sse_vector.size() > 1) {
+			add_edge_verify(ft, first_sse_mid,first_sse_end,core::kinematics::Edge::PEPTIDE);
+		} else {
+			add_edge_verify(ft, first_sse_mid, num_residues, core::kinematics::Edge::PEPTIDE);
+		}
+		int last_end = first_sse_end;
+		int num_jump_edges = 0;
+		for (int i {2}; i <= (int) sse_vector.size(); i++) {
+			int sse_start = (int) sse_vector[i].first;
+			int sse_end = (int) sse_vector[i].second;
+			int sse_mid = (int) (sse_start + sse_end) /2 ;
+			int pep_start = last_end + 1;
+			int pep_end = sse_start - 1;
+			int pep_mid = (int) (pep_start+pep_end)/2;
+			if (last_end + 1 != sse_start) { //if they are equal, there is no loop region
+				add_edge_verify(ft, first_sse_mid, pep_mid, ++num_jump_edges);
+				add_edge_verify(ft, pep_mid,pep_start, core::kinematics::Edge::PEPTIDE);
+				add_edge_verify(ft, pep_mid, pep_end, core::kinematics::Edge::PEPTIDE);
+			}
+			
+			
+			add_edge_verify(ft, first_sse_mid, sse_mid, ++num_jump_edges); //first_sse_mid and sse_mid should never be equal ever
+			add_edge_verify(ft, sse_mid,sse_start,core::kinematics::Edge::PEPTIDE);
+			if (i == (int) sse_vector.size() ) { //sse_vector.size is gooooofy and unsigned long int. truncation should not hurt here
+				add_edge_verify(ft, sse_mid, num_residues, core::kinematics::Edge::PEPTIDE);
+			} else {
+				add_edge_verify(ft, sse_mid,sse_end, core::kinematics::Edge::PEPTIDE);
+			}
+			last_end = sse_end;
+
+						
+		}
+
+		return ft;
+
+	}
+
+
+	core::kinematics::FoldTree 
+	fold_tree_from_ss(core::pose::Pose pose) {
+		core::scoring::dssp::Dssp dssp(pose);
+		std::string dssp_string = dssp.get_dssp_secstruct();
+		core::Size num_residues = pose.size();
+		return fold_tree_from_dssp_string(dssp_string, num_residues);
+	}
+
+	
+
 
 };
