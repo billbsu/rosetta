@@ -21,14 +21,17 @@
 #include <core/pose/Pose.hh>
 #include <core/scoring/ScoreFunction.fwd.hh>
 #include <core/scoring/ScoreFunction.hh>
+#include <core/scoring/ScoreType.hh>
 #include <core/scoring/ScoreFunctionFactory.hh>
 #include <core/pack/task/PackerTask.fwd.hh>
 #include <core/pack/task/PackerTask.hh>
 #include <core/pack/task/TaskFactory.hh>
 #include <core/pack/pack_rotamers.hh>
 #include <core/kinematics/MoveMap.hh>
+#include <core/kinematics/FoldTree.hh>
 #include <core/optimization/MinimizerOptions.hh>
 #include <core/optimization/AtomTreeMinimizer.hh>
+#include <core/pose/variant_util.hh>
 
 
 #include <numeric/random/random.hh>
@@ -37,6 +40,7 @@
 #include <protocols/moves/MonteCarlo.hh>
 #include <protocols/moves/PyMOLMover.fwd.hh>
 #include <protocols/moves/PyMOLMover.hh>
+#include <protocols/bootcamp/fold_tree_from_ss.hh>
 
 int main( int argc, char** argv) {
 	devel::init( argc, argv );
@@ -49,10 +53,13 @@ int main( int argc, char** argv) {
 	}
 	
 	core::pose::PoseOP mypose = core::import_pose::pose_from_file(filenames[1]);
+	// core::kinematics::FoldTree my_ft = protocols::bootcamp fold_tree_from_ss(*mypose);
+	// core::pose::correctly_add_cutpoint_variants(*mypose);
 	core::scoring::ScoreFunctionOP sfxn = core::scoring::get_score_function();
+	(*sfxn)[core::scoring::ScoreType::linear_chainbreak] = 1;
 	protocols::moves::MonteCarlo my_mont(*mypose, *sfxn, 1);
 
-	//protocols::moves::PyMOLObserverOP the_observer = protocols::moves::AddPyMOLObserver(*mypose);
+	protocols::moves::PyMOLObserverOP the_observer = protocols::moves::AddPyMOLObserver(*mypose);
 	
 	core::Size pose_size = mypose->size();
 	
@@ -62,6 +69,7 @@ int main( int argc, char** argv) {
 	mm.set_chi( true );
 	core::optimization::MinimizerOptions min_opts( "lbfgs_armijo_atol", 0.01, true );
 	core::optimization::AtomTreeMinimizer atm;
+	
 
 	int num_iters = 0;
 	int num_rejections = 0;
@@ -69,6 +77,7 @@ int main( int argc, char** argv) {
 	core::pose::Pose copy_pose;
 	int iters_since_best = 0;
 	int iters_since_any_improvement = 0;
+
 	while (iters_since_best < 10000 and iters_since_any_improvement < 1000) {
 		core::Size randres = static_cast< core::Size > (numeric::random::uniform() * pose_size + 1);
 		core::Real pert1 = numeric::random::gaussian()*10;
@@ -78,7 +87,7 @@ int main( int argc, char** argv) {
 		mypose->set_phi(randres, orig_phi + pert1);
 		mypose->set_psi(randres, orig_psi + pert2);
 		
-		
+	
 		
 		core::pack::task::PackerTaskOP repack_task = core::pack::task::TaskFactory::create_packer_task(*mypose);
 		repack_task->restrict_to_repacking();
@@ -90,7 +99,7 @@ int main( int argc, char** argv) {
 
 		my_mont.boltzmann(*mypose);
 
-		//the_observer->pymol().apply(*mypose);
+		the_observer->pymol().apply(*mypose);
 
 		if (my_mont.mc_accepted() == 3) {
 			iters_since_best = 0;
