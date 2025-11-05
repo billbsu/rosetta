@@ -17,21 +17,39 @@
 // Unit headers
 #include <protocols/bootcamp/BootCampMover.fwd.hh>
 #include <protocols/moves/Mover.hh>
+#include <protocols/moves/MonteCarlo.fwd.hh>
+#include <protocols/moves/MonteCarlo.hh>
+#include <protocols/moves/PyMOLMover.fwd.hh>
+#include <protocols/moves/PyMOLMover.hh>
+#include <protocols/bootcamp/fold_tree_from_ss.hh>
 
 // Protocol headers
 #include <protocols/filters/Filter.fwd.hh>
 
 // Core headers
 #include <core/pose/Pose.fwd.hh>
+#include <protocols/moves/MonteCarlo.fwd.hh>
+#include <protocols/moves/MonteCarlo.hh>
+#include <protocols/moves/PyMOLMover.fwd.hh>
+#include <protocols/moves/PyMOLMover.hh>
+#include <protocols/bootcamp/fold_tree_from_ss.hh>
 
 // Basic/Utility headers
 #include <basic/datacache/DataMap.fwd.hh>
-//#include <utility/tag/XMLSchemaGeneration.fwd.hh> //transcluded from Mover
-
+#include <basic/options/option.hh>
+#include <basic/options/keys/in.OptionKeys.gen.hh>
 #include <basic/citation_manager/UnpublishedModuleInfo.fwd.hh>
+
+#include <utility/vector1.hh>
+#include <utility/pointer/owning_ptr.hh>
 
 namespace protocols {
 namespace bootcamp {
+
+//numeric headers
+#include <numeric/random/random.hh>
+
+
 
 ///@brief basic mover during bootcamp
 class BootCampMover : public protocols::moves::Mover {
@@ -62,6 +80,30 @@ public:
 
 	void
 	show( std::ostream & output = std::cout ) const override;
+
+	core::Real 
+	temperature() const; 
+    
+	void 
+	temperature(core::Real const &);
+
+	core::scoring::ScoreFunctionOP 
+	scorefxn() const;
+    
+	void 
+	score_function( core::scoring::ScoreFunctionOP & );
+
+	core::kinematics::MoveMap 
+	movemap() const;
+    
+	void 
+	movemap( core::kinematics::MoveMap new_movemap );
+
+	float
+	rotation_stdev();
+
+	void
+	rotation_stdev(float new_rotation_stdev);
 
 
 public:
@@ -105,7 +147,11 @@ public: //Function overrides needed for the citation manager:
 private: // methods
 
 private: // data
-
+	core::Real temp_;
+	core::kinematics::MoveMap mm_;
+	core::scoring::ScoreFunctionOP sfxn_;
+	core::optimization::AtomTreeMinimizer atm_;
+	float rotation_stdev;
 };
 
 std::ostream &

@@ -44,7 +44,8 @@ namespace bootcamp {
 BootCampMover::BootCampMover():
 	protocols::moves::Mover( BootCampMover::mover_name() )
 {
-
+	this->sfxn_ = core::scoring::get_score_function();
+	this->rotation_stdev = 10;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -57,8 +58,134 @@ BootCampMover::~BootCampMover(){}
 
 /// @brief Apply the mover
 void
-BootCampMover::apply( core::pose::Pose& ){
+BootCampMover::apply( core::pose::Pose& mypose){
 
+	core::kinematics::FoldTree my_ft = protocols::bootcamp::fold_tree_from_ss(mypose);
+	mypose.fold_tree(my_ft);
+	core::pose::correctly_add_cutpoint_variants(mypose);
+	
+	sfxn_->set_weight(core::scoring::ScoreType::linear_chainbreak, 1);
+	protocols::moves::MonteCarlo my_mont(mypose, *sfxn_, this->temp_);
+	
+	core::Size pose_size = mypose.size();
+	
+
+	mm_.set_bb( true );
+	mm_.set_chi( true );
+	mm_.set_jump( true );
+	core::optimization::MinimizerOptions min_opts( "lbfgs_armijo_atol", 0.01, true );
+	
+	
+
+	int num_iters = 0;
+	int num_rejections = 0;
+	float energy_sum = 0;
+	core::pose::Pose copy_pose;
+	int iters_since_best = 0;
+	int iters_since_any_improvement = 0;
+
+	while (iters_since_best < 10000 and iters_since_any_improvement < 1000) {
+		core::Size randres = static_cast< core::Size > (numeric::random::uniform() * pose_size + 1);
+		core::Real pert1 = numeric::random::gaussian()*rotation_stdev;
+		core::Real pert2 = numeric::random::gaussian()*rotation_stdev;
+		core::Real orig_phi = mypose.phi(randres);
+		core::Real orig_psi = mypose.psi(randres);
+		mypose.set_phi(randres, orig_phi + pert1);
+		mypose.set_psi(randres, orig_psi + pert2);
+		
+		
+		core::pack::task::PackerTaskOP repack_task = core::pack::task::TaskFactory::create_packer_task(*mypose);
+		repack_task->restrict_to_repacking();
+		core::pack::pack_rotamers( *mypose, *sfxn_, repack_task );
+
+		copy_pose = *mypose;
+		atm_.run( copy_pose, mm_, *sfxn_, min_opts );
+		*mypose = copy_pose;
+
+		my_mont.boltzmann(*mypose);
+
+
+		if (my_mont.mc_accepted() == 3) {
+			iters_since_best = 0;
+			iters_since_any_improvement = 0;
+		} else if(my_mont.mc_accepted() == 2) {
+			iters_since_any_improvement = 0;
+			iters_since_best++;
+		} else if (my_mont.mc_accepted() == 0) {
+			num_rejections++;
+
+		} else {
+			iters_since_any_improvement++;
+			iters_since_best++;
+		}
+		std::cout<<sfxn_->score(*mypose) << std::endl;
+		// std::cout << iters_since_best << std::endl;
+		
+		energy_sum += my_mont.last_score(); 
+		num_iters++;
+		
+		if (num_iters % 100 == 0) {
+			float rejection_rate = num_rejections / 100.0;
+			float average_energy = energy_sum / 100.0;
+			std::cout << "rejection rate: " << rejection_rate << std::endl;
+			std::cout << "average_energy: " << average_energy << std::endl; 
+			num_rejections = 0;
+			energy_sum = 0;
+
+		}
+
+	}
+	
+	core::pose::Pose best_pose = my_mont.lowest_score_pose();
+	core::Real best_score = my_mont.lowest_score();
+	mypose = bestpose;
+	std::cout << "=======================================================" << std::endl;
+	std::cout << "BEST SCORE: " << best_score << std::endl;
+	std::cout << "=======================================================" << std::endl;
+	
+
+	
+
+}
+
+core::Real 
+temperature() const {
+	return this->temperature_;
+} 
+
+void 
+temperature(core::Real const & temperature) {
+	this->temperature_ = temperature;
+}
+
+core::scoring::ScoreFunctionOP 
+scorefxn() const {
+	return sfxn_;
+}
+
+void 
+score_function( core::scoring::ScoreFunctionOP & sfxn) {
+	this->sfxn_ = sfxn;
+}
+
+core::kinematics::MoveMap 
+movemap() const {
+	return this->mm_;
+}
+
+void 
+movemap( core::kinematics::MoveMap new_movemap ) {
+	this->mm_ = new_movemap;
+}
+
+float
+rotation_stdev() {
+	return this->rotation_stdev;
+}
+
+void
+rotation_stdev(float new_rotation_stdev) {
+	this->rotation_stdev = new_rotation_stdev;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -76,10 +203,15 @@ BootCampMover::show(std::ostream & output) const
 /// @brief parse XML tag (to use this Mover in Rosetta Scripts)
 void
 BootCampMover::parse_my_tag(
-	utility::tag::TagCOP ,
+	utility::tag::TagCOP tag,
 	basic::datacache::DataMap&
 ) {
-
+	if (tag->hasOption("temp")){
+		temp_ = tag->getOption<core::Real>("temp");
+	}
+	if (tag->hasOption("rotation_stdev")){
+		rotation_stdev = tag->getOption<float>("rotation_stdev");
+	}
 }
 void BootCampMover::provide_xml_schema( utility::tag::XMLSchemaDefinition & xsd )
 {
