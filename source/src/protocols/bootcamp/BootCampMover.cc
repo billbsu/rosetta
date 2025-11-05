@@ -14,6 +14,8 @@
 // Unit headers
 #include <protocols/bootcamp/BootCampMover.hh>
 #include <protocols/bootcamp/BootCampMoverCreator.hh>
+#include <protocols/jd2/JobDistributor.hh>
+
 
 // Core headers
 #include <core/pose/Pose.hh>
@@ -45,7 +47,8 @@ BootCampMover::BootCampMover():
 	protocols::moves::Mover( BootCampMover::mover_name() )
 {
 	this->sfxn_ = core::scoring::get_score_function();
-	this->rotation_stdev = 10;
+	this->rotation_stdev_ = 10;
+	//protocols::jd2::JobDistributor::get_instance()->go(this);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -70,9 +73,9 @@ BootCampMover::apply( core::pose::Pose& mypose){
 	core::Size pose_size = mypose.size();
 	
 
-	mm_.set_bb( true );
-	mm_.set_chi( true );
-	mm_.set_jump( true );
+	mm_->set_bb( true );
+	mm_->set_chi( true );
+	mm_->set_jump( true );
 	core::optimization::MinimizerOptions min_opts( "lbfgs_armijo_atol", 0.01, true );
 	
 	
@@ -86,23 +89,23 @@ BootCampMover::apply( core::pose::Pose& mypose){
 
 	while (iters_since_best < 10000 and iters_since_any_improvement < 1000) {
 		core::Size randres = static_cast< core::Size > (numeric::random::uniform() * pose_size + 1);
-		core::Real pert1 = numeric::random::gaussian()*rotation_stdev;
-		core::Real pert2 = numeric::random::gaussian()*rotation_stdev;
+		core::Real pert1 = numeric::random::gaussian()*rotation_stdev_;
+		core::Real pert2 = numeric::random::gaussian()*rotation_stdev_;
 		core::Real orig_phi = mypose.phi(randres);
 		core::Real orig_psi = mypose.psi(randres);
 		mypose.set_phi(randres, orig_phi + pert1);
 		mypose.set_psi(randres, orig_psi + pert2);
 		
 		
-		core::pack::task::PackerTaskOP repack_task = core::pack::task::TaskFactory::create_packer_task(*mypose);
+		core::pack::task::PackerTaskOP repack_task = core::pack::task::TaskFactory::create_packer_task(mypose);
 		repack_task->restrict_to_repacking();
-		core::pack::pack_rotamers( *mypose, *sfxn_, repack_task );
+		core::pack::pack_rotamers( mypose, *sfxn_, repack_task );
 
-		copy_pose = *mypose;
-		atm_.run( copy_pose, mm_, *sfxn_, min_opts );
-		*mypose = copy_pose;
+		copy_pose = mypose;
+		atm_.run( copy_pose, *mm_, *sfxn_, min_opts );
+		mypose = copy_pose;
 
-		my_mont.boltzmann(*mypose);
+		my_mont.boltzmann(mypose);
 
 
 		if (my_mont.mc_accepted() == 3) {
@@ -118,7 +121,7 @@ BootCampMover::apply( core::pose::Pose& mypose){
 			iters_since_any_improvement++;
 			iters_since_best++;
 		}
-		std::cout<<sfxn_->score(*mypose) << std::endl;
+		std::cout<<sfxn_->score(mypose) << std::endl;
 		// std::cout << iters_since_best << std::endl;
 		
 		energy_sum += my_mont.last_score(); 
@@ -138,7 +141,7 @@ BootCampMover::apply( core::pose::Pose& mypose){
 	
 	core::pose::Pose best_pose = my_mont.lowest_score_pose();
 	core::Real best_score = my_mont.lowest_score();
-	mypose = bestpose;
+	mypose = best_pose;
 	std::cout << "=======================================================" << std::endl;
 	std::cout << "BEST SCORE: " << best_score << std::endl;
 	std::cout << "=======================================================" << std::endl;
@@ -149,43 +152,43 @@ BootCampMover::apply( core::pose::Pose& mypose){
 }
 
 core::Real 
-temperature() const {
-	return this->temperature_;
+BootCampMover::temperature() const {
+	return this->temp_;
 } 
 
 void 
-temperature(core::Real const & temperature) {
-	this->temperature_ = temperature;
+BootCampMover::temperature(core::Real const & temperature) {
+	this->temp_ = temperature;
 }
 
 core::scoring::ScoreFunctionOP 
-scorefxn() const {
+BootCampMover::scorefxn() const {
 	return sfxn_;
 }
 
 void 
-score_function( core::scoring::ScoreFunctionOP & sfxn) {
+BootCampMover::score_function( core::scoring::ScoreFunctionOP & sfxn) {
 	this->sfxn_ = sfxn;
 }
 
-core::kinematics::MoveMap 
-movemap() const {
+core::kinematics::MoveMapOP 
+BootCampMover::movemap() const {
 	return this->mm_;
 }
 
 void 
-movemap( core::kinematics::MoveMap new_movemap ) {
+BootCampMover::movemap( core::kinematics::MoveMapOP new_movemap ) {
 	this->mm_ = new_movemap;
 }
 
 float
-rotation_stdev() {
-	return this->rotation_stdev;
+BootCampMover::rotation_stdev() {
+	return this->rotation_stdev_;
 }
 
 void
-rotation_stdev(float new_rotation_stdev) {
-	this->rotation_stdev = new_rotation_stdev;
+BootCampMover::rotation_stdev(float new_rotation_stdev) {
+	this->rotation_stdev_ = new_rotation_stdev;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -210,7 +213,7 @@ BootCampMover::parse_my_tag(
 		temp_ = tag->getOption<core::Real>("temp");
 	}
 	if (tag->hasOption("rotation_stdev")){
-		rotation_stdev = tag->getOption<float>("rotation_stdev");
+		rotation_stdev_ = tag->getOption<float>("rotation_stdev");
 	}
 }
 void BootCampMover::provide_xml_schema( utility::tag::XMLSchemaDefinition & xsd )

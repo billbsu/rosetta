@@ -27,12 +27,21 @@
 #include <protocols/filters/Filter.fwd.hh>
 
 // Core headers
-#include <core/pose/Pose.fwd.hh>
-#include <protocols/moves/MonteCarlo.fwd.hh>
-#include <protocols/moves/MonteCarlo.hh>
-#include <protocols/moves/PyMOLMover.fwd.hh>
-#include <protocols/moves/PyMOLMover.hh>
-#include <protocols/bootcamp/fold_tree_from_ss.hh>
+#include <core/import_pose/import_pose.hh>
+#include <core/pose/Pose.hh>
+#include <core/scoring/ScoreFunction.fwd.hh>
+#include <core/scoring/ScoreFunction.hh>
+#include <core/scoring/ScoreType.hh>
+#include <core/scoring/ScoreFunctionFactory.hh>
+#include <core/pack/task/PackerTask.fwd.hh>
+#include <core/pack/task/PackerTask.hh>
+#include <core/pack/task/TaskFactory.hh>
+#include <core/pack/pack_rotamers.hh>
+#include <core/kinematics/MoveMap.hh>
+#include <core/kinematics/FoldTree.hh>
+#include <core/optimization/MinimizerOptions.hh>
+#include <core/optimization/AtomTreeMinimizer.hh>
+#include <core/pose/variant_util.hh>
 
 // Basic/Utility headers
 #include <basic/datacache/DataMap.fwd.hh>
@@ -93,11 +102,11 @@ public:
 	void 
 	score_function( core::scoring::ScoreFunctionOP & );
 
-	core::kinematics::MoveMap 
+	core::kinematics::MoveMapOP 
 	movemap() const;
     
 	void 
-	movemap( core::kinematics::MoveMap new_movemap );
+	movemap( core::kinematics::MoveMapOP new_movemap );
 
 	float
 	rotation_stdev();
@@ -148,10 +157,10 @@ private: // methods
 
 private: // data
 	core::Real temp_;
-	core::kinematics::MoveMap mm_;
+	core::kinematics::MoveMapOP mm_;
 	core::scoring::ScoreFunctionOP sfxn_;
 	core::optimization::AtomTreeMinimizer atm_;
-	float rotation_stdev;
+	float rotation_stdev_;
 };
 
 std::ostream &
