@@ -95,9 +95,28 @@ public:
 		
 	}
 
-		void test_ft_from_string_1() {
+	void test_ft_from_string_1() {
 		std::string in_string = "   EEEEEEE    EEEEEEE         EEEEEEEEE    EEEEEEEEEE   HHHHHH         EEEEEEEEE         EEEEE     ";
-		std::cout << fold_tree_from_dssp_string(in_string, in_string.length()) << std::endl;
+		core::kinematics::FoldTree ft = fold_tree_from_dssp_string(in_string, in_string.length());
+		TS_ASSERT(ft.check_fold_tree())
+		int correct_mat[38][3] = {{7,1,-1},{7,10,-1},{7,12,1},{12,11,-1},{12,14,-1},{7,18,2},{18,15,-1},{18,21,-1}, {7,26,3}, {26,22,-1},{26,30,-1},{7,35,4},{35,31,-1},{35,39,-1},{7,41,5},{41,40,-1},{41,43,-1},{7,48,6},{48,44,-1},{48,53,-1},{7,55,7},{55,54,-1},{55,56,-1},{7,59,8},{59,57,-1},{59,62,-1},{7,67,9},{67,63,-1},{67,71,-1},{7,76,10},{76,72,-1},{76,80,-1},{7,85,11},{85,81,-1}, {85,89,-1}, {7,92,12}, {92,90,-1},{92,99,-1}};
+		int j = 0;
+		for (std::vector<core::kinematics::Edge>::const_iterator edge = ft.begin(); edge < ft.end(); edge++) {
+			// std::cout << "==========================================" << std::endl;
+			// std::cout << "{"<<edge->start() << "," << edge->stop() << "," << edge->label() << "}" << std::endl;
+			// std::cout << correct_mat[j] << std::endl;
+			TS_ASSERT((int) edge->start() == correct_mat[j][0]);
+			TS_ASSERT((int) edge->stop() == correct_mat[j][1]);
+			TS_ASSERT(edge->label() == correct_mat[j][2]);
+
+			j++;
+		}
+	}
+
+	void test_ft_from_pdb() {
+		core::pose::Pose test_pose = create_test_in_pdb_pose();
+		core::kinematics::FoldTree ft = fold_tree_from_ss(test_pose);
+		TS_ASSERT(ft.check_fold_tree());
 	}
 
 
