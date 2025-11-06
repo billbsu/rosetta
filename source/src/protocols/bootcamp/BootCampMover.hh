@@ -93,28 +93,42 @@ public:
 	show( std::ostream & output = std::cout ) const override;
 
 	core::Real 
-	temperature() const; 
+	get_temperature() const; 
     
 	void 
-	temperature(core::Real const &);
+	set_temperature(core::Real const &);
 
 	core::scoring::ScoreFunctionOP 
-	scorefxn() const;
+	get_scorefxn() const;
     
 	void 
-	score_function( core::scoring::ScoreFunctionOP & );
+	set_score_function( core::scoring::ScoreFunctionOP & );
 
 	core::kinematics::MoveMapOP 
-	movemap() const;
+	get_movemap() const;
     
 	void 
-	movemap( core::kinematics::MoveMapOP new_movemap );
+	set_movemap( core::kinematics::MoveMapOP new_movemap );
 
 	float
-	rotation_stdev();
+	get_rotation_stdev();
 
 	void
-	rotation_stdev(float new_rotation_stdev);
+	set_rotation_stdev(float new_rotation_stdev);
+
+	int
+	get_iters_since_best();
+
+	void
+	set_iters_since_best(int new_iters_since_best);
+	
+	int
+	get_iters_since_any_improvement();
+
+	void
+	set_iters_since_any_improvement(int new_iters_since_any_improvement);
+	
+
 
 
 public:
@@ -163,6 +177,8 @@ private: // data
 	core::scoring::ScoreFunctionOP sfxn_;
 	core::optimization::AtomTreeMinimizer atm_;
 	float rotation_stdev_;
+	int iters_since_best_;
+	int iters_since_any_improvement_;
 };
 
 std::ostream &

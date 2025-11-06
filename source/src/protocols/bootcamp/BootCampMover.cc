@@ -48,6 +48,8 @@ BootCampMover::BootCampMover():
 {
 	this->sfxn_ = core::scoring::get_score_function();
 	this->rotation_stdev_ = 10;
+	this->iters_since_best_ = 1000;
+	this->iters_since_any_improvement_ = 100;
 	//protocols::jd2::JobDistributor::get_instance()->go(this);
 }
 
@@ -152,44 +154,66 @@ BootCampMover::apply( core::pose::Pose& mypose){
 }
 
 core::Real 
-BootCampMover::temperature() const {
+BootCampMover::get_temperature() const {
 	return this->temp_;
 } 
 
 void 
-BootCampMover::temperature(core::Real const & temperature) {
+BootCampMover::set_temperature(core::Real const & temperature) {
 	this->temp_ = temperature;
 }
 
 core::scoring::ScoreFunctionOP 
-BootCampMover::scorefxn() const {
+BootCampMover::get_scorefxn() const {
 	return sfxn_;
 }
 
 void 
-BootCampMover::score_function( core::scoring::ScoreFunctionOP & sfxn) {
+BootCampMover::set_score_function( core::scoring::ScoreFunctionOP & sfxn) {
 	this->sfxn_ = sfxn;
 }
 
 core::kinematics::MoveMapOP 
-BootCampMover::movemap() const {
+BootCampMover::get_movemap() const {
 	return this->mm_;
 }
 
 void 
-BootCampMover::movemap( core::kinematics::MoveMapOP new_movemap ) {
+BootCampMover::set_movemap( core::kinematics::MoveMapOP new_movemap ) {
 	this->mm_ = new_movemap;
 }
 
 float
-BootCampMover::rotation_stdev() {
+BootCampMover::get_rotation_stdev() {
 	return this->rotation_stdev_;
 }
 
 void
-BootCampMover::rotation_stdev(float new_rotation_stdev) {
+BootCampMover::set_rotation_stdev(float new_rotation_stdev) {
 	this->rotation_stdev_ = new_rotation_stdev;
 }
+
+int
+BootCampMover::get_iters_since_best(){
+	return this->iters_since_best_;
+}
+
+void
+BootCampMover::set_iters_since_best(int new_iters_since_best) {
+	this->iters_since_best_ = new_iters_since_best;
+}
+
+int
+BootCampMover::get_iters_since_any_improvement() {
+	return this->iters_since_any_improvement_;
+}
+
+void
+BootCampMover::set_iters_since_any_improvement(int new_iters_since_any_improvement) {
+	this->iters_since_any_improvement_ = new_iters_since_any_improvement;
+}
+
+
 
 ////////////////////////////////////////////////////////////////////////////////
 /// @brief Show the contents of the Mover
@@ -214,6 +238,12 @@ BootCampMover::parse_my_tag(
 	}
 	if (tag->hasOption("rotation_stdev")){
 		rotation_stdev_ = tag->getOption<float>("rotation_stdev");
+	}
+	if (tag->hasOption("iters_since_best")){
+		iters_since_best_ = tag->getOption<core::Real>("iters_since_best");
+	}
+	if (tag->hasOption("iters_since_any_improvement")){
+		iters_since_any_improvement_ = tag->getOption<float>("iters_since_any_improvement");
 	}
 }
 void BootCampMover::provide_xml_schema( utility::tag::XMLSchemaDefinition & xsd )
