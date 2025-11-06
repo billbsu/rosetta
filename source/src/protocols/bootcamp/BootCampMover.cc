@@ -47,12 +47,16 @@ namespace bootcamp {
 /// @brief Default constructor
 BootCampMover::BootCampMover():
 	protocols::moves::Mover( BootCampMover::mover_name() ){
+	this->mm_ = utility::pointer::make_shared< core::kinematics::MoveMap >();
 	this->temp_ = 1;
 	this->score_function_ = core::scoring::get_score_function();
 	this->rotation_stdev_ = 10;
 	this->iters_since_best_ = 1000;
 	this->iters_since_any_improvement_ = 100;
 	this->iters_max_ = 100000;
+	(this->mm_)->set_bb( true );
+	(this->mm_)->set_chi( true );
+	(this->mm_)->set_jump( true );
 	//protocols::jd2::JobDistributor::get_instance()->go(this);
 }
 
@@ -69,9 +73,11 @@ BootCampMover::BootCampMover( protocols::bootcamp::BootCampMover const & origina
 	this->iters_since_any_improvement_ = original.get_iters_since_any_improvement();
 	this->iters_max_ = original.get_iters_max();
 	this->temp_ = original.get_temp();
-	(this->mm_)->import(*(original.get_movemap()));
-	this->score_function_ = (original.get_score_function())->clone();
 
+	// //(this->mm_)->import(*(original.get_movemap()));
+	this->mm_ = (original.get_movemap())->clone();
+	this->score_function_ = (original.get_score_function())->clone();
+	
 
 }
 
@@ -94,9 +100,7 @@ BootCampMover::apply( core::pose::Pose& mypose){
 	core::Size pose_size = mypose.size();
 	
 
-	mm_->set_bb( true );
-	mm_->set_chi( true );
-	mm_->set_jump( true );
+	
 	core::optimization::MinimizerOptions min_opts( "lbfgs_armijo_atol", 0.01, true );
 	
 	
@@ -290,7 +294,9 @@ BootCampMover::parse_my_tag(
 		// i went through like 9 files to get this next line
 		this->score_function_ = data.get_ptr< core::scoring::ScoreFunction >( "score_function_obj_name", score_function_obj_name );
 	}
-
+	std::cout << "===================================================" <<std::endl;
+	std::cout << this->mm_ << std::endl;
+	std::cout << "===================================================" <<std::endl;
 		
 	
 
@@ -300,7 +306,15 @@ void BootCampMover::provide_xml_schema( utility::tag::XMLSchemaDefinition & xsd 
 
 	using namespace utility::tag;
 	AttributeList attlist;
-
+	attlist
+		+XMLSchemaAttribute("temp", xsct_real , "temperature for montecarlo-metropolis criterion. defaults to 1")
+		+XMLSchemaAttribute("rotation_stdev", xsct_real , "phi and psi rotation stdev from gaussian, in angstroms, default 10")
+		+XMLSchemaAttribute("iters_since_best", xs_integer , "#iterations to go without finding a new best structure before stopping, default 1000")
+		+XMLSchemaAttribute("iters_since_any_improvement", xs_integer , "#iterations to go without any improvement before stopping, default 100")
+		+XMLSchemaAttribute("iters_max", xs_integer , "max #iterations, default 100000")
+		+XMLSchemaAttribute("score_function_name", xs_string, "assign score function by name found in database/scoring/weights")
+		+XMLSchemaAttribute("score_function_obj_name", xs_string, "assign score function by name of object")
+		;
 	//here you should write code to describe the XML Schema for the class.  If it has only attributes, simply fill the probided AttributeList.
 
 	protocols::moves::xsd_type_definition_w_attributes( xsd, mover_name(), "basic mover during bootcamp", attlist );

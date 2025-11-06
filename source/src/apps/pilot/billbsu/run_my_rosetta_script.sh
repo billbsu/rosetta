@@ -1,0 +1,1 @@
+/home/billbsu/rosetta/source/bin/rosetta_scripts.default.linuxgccrelease -parser:protocol ~/rosetta/source/src/apps/pilot/billbsu/my_rosetta_script.xml  -in:file:s ~/rosetta/source/src/apps/pilot/billbsu/1UBQ.pdb.gz -database ~/rosetta/database -ignore_unrecognized_res -show_simulation_in_pymol 0 -overwrite
