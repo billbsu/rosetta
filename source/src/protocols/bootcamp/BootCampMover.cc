@@ -33,6 +33,8 @@
 #include <utility/vector1.hh>
 #include <basic/citation_manager/UnpublishedModuleInfo.hh>
 
+
+
 static basic::Tracer TR( "protocols.bootcamp.BootCampMover" );
 
 namespace protocols {
@@ -46,10 +48,11 @@ namespace bootcamp {
 BootCampMover::BootCampMover():
 	protocols::moves::Mover( BootCampMover::mover_name() )
 {
-	this->sfxn_ = core::scoring::get_score_function();
+	this->score_function_ = core::scoring::get_score_function();
 	this->rotation_stdev_ = 10;
 	this->iters_since_best_ = 1000;
 	this->iters_since_any_improvement_ = 100;
+	this->iters_max_ = 100000;
 	//protocols::jd2::JobDistributor::get_instance()->go(this);
 }
 
@@ -69,8 +72,8 @@ BootCampMover::apply( core::pose::Pose& mypose){
 	mypose.fold_tree(my_ft);
 	core::pose::correctly_add_cutpoint_variants(mypose);
 	
-	sfxn_->set_weight(core::scoring::ScoreType::linear_chainbreak, 1);
-	protocols::moves::MonteCarlo my_mont(mypose, *sfxn_, this->temp_);
+	score_function_->set_weight(core::scoring::ScoreType::linear_chainbreak, 1);
+	protocols::moves::MonteCarlo my_mont(mypose, *score_function_, this->temp_);
 	
 	core::Size pose_size = mypose.size();
 	
@@ -88,8 +91,8 @@ BootCampMover::apply( core::pose::Pose& mypose){
 	core::pose::Pose copy_pose;
 	int iters_since_best = 0;
 	int iters_since_any_improvement = 0;
-
-	while (iters_since_best < 10000 and iters_since_any_improvement < 1000) {
+	int iters_max = 0;
+	while (iters_max < this->iters_max_ && iters_since_best < this->iters_since_best_ && iters_since_any_improvement < this->iters_since_any_improvement_) {
 		core::Size randres = static_cast< core::Size > (numeric::random::uniform() * pose_size + 1);
 		core::Real pert1 = numeric::random::gaussian()*rotation_stdev_;
 		core::Real pert2 = numeric::random::gaussian()*rotation_stdev_;
@@ -101,10 +104,10 @@ BootCampMover::apply( core::pose::Pose& mypose){
 		
 		core::pack::task::PackerTaskOP repack_task = core::pack::task::TaskFactory::create_packer_task(mypose);
 		repack_task->restrict_to_repacking();
-		core::pack::pack_rotamers( mypose, *sfxn_, repack_task );
+		core::pack::pack_rotamers( mypose, *score_function_, repack_task );
 
 		copy_pose = mypose;
-		atm_.run( copy_pose, *mm_, *sfxn_, min_opts );
+		atm_.run( copy_pose, *mm_, *score_function_, min_opts );
 		mypose = copy_pose;
 
 		my_mont.boltzmann(mypose);
@@ -123,7 +126,7 @@ BootCampMover::apply( core::pose::Pose& mypose){
 			iters_since_any_improvement++;
 			iters_since_best++;
 		}
-		std::cout<<sfxn_->score(mypose) << std::endl;
+		std::cout<<score_function_->score(mypose) << std::endl;
 		// std::cout << iters_since_best << std::endl;
 		
 		energy_sum += my_mont.last_score(); 
@@ -164,13 +167,18 @@ BootCampMover::set_temperature(core::Real const & temperature) {
 }
 
 core::scoring::ScoreFunctionOP 
-BootCampMover::get_scorefxn() const {
-	return sfxn_;
+BootCampMover::get_score_function() const {
+	return score_function_;
+}
+
+std::string
+BootCampMover::get_score_function_name() const {
+	return score_function_->get_name();
 }
 
 void 
 BootCampMover::set_score_function( core::scoring::ScoreFunctionOP & sfxn) {
-	this->sfxn_ = sfxn;
+	this->score_function_ = sfxn;
 }
 
 core::kinematics::MoveMapOP 
@@ -213,6 +221,15 @@ BootCampMover::set_iters_since_any_improvement(int new_iters_since_any_improveme
 	this->iters_since_any_improvement_ = new_iters_since_any_improvement;
 }
 
+int
+BootCampMover::get_iters_max() {
+	return this->iters_max_;
+}
+
+void 
+BootCampMover::set_iters_max(int new_iters_max) {
+	this->iters_max_ = new_iters_max;
+}
 
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -231,7 +248,7 @@ BootCampMover::show(std::ostream & output) const
 void
 BootCampMover::parse_my_tag(
 	utility::tag::TagCOP tag,
-	basic::datacache::DataMap&
+	basic::datacache::DataMap& data
 ) {
 	if (tag->hasOption("temp")){
 		temp_ = tag->getOption<core::Real>("temp");
@@ -240,11 +257,27 @@ BootCampMover::parse_my_tag(
 		rotation_stdev_ = tag->getOption<float>("rotation_stdev");
 	}
 	if (tag->hasOption("iters_since_best")){
-		iters_since_best_ = tag->getOption<core::Real>("iters_since_best");
+		iters_since_best_ = tag->getOption<int>("iters_since_best");
 	}
 	if (tag->hasOption("iters_since_any_improvement")){
-		iters_since_any_improvement_ = tag->getOption<float>("iters_since_any_improvement");
+		iters_since_any_improvement_ = tag->getOption<int>("iters_since_any_improvement");
 	}
+	if (tag->hasOption("iters_max")){
+		iters_max_ = tag->getOption<int>("iters_max");
+	}
+	if (tag->hasOption("score_function_name")){
+		std::string score_function_name = tag->getOption<std::string>("score_function_name");
+		this->score_function_ = core::scoring::ScoreFunctionFactory::create_score_function(score_function_name);
+	}
+	if (tag->hasOption("score_function_obj_name")){
+		std::string score_function_obj_name = tag->getOption<std::string>("score_function_obj_name");
+		// i went through like 9 files to get this next line
+		this->score_function_ = data.get_ptr< core::scoring::ScoreFunction >( "score_function_obj_name", score_function_obj_name );
+	}
+
+		
+	
+
 }
 void BootCampMover::provide_xml_schema( utility::tag::XMLSchemaDefinition & xsd )
 {

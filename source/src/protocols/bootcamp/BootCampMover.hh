@@ -48,6 +48,8 @@
 #include <basic/options/option.hh>
 #include <basic/options/keys/in.OptionKeys.gen.hh>
 #include <basic/citation_manager/UnpublishedModuleInfo.fwd.hh>
+#include <basic/datacache/DataMap.hh>
+
 
 #include <utility/vector1.hh>
 #include <utility/pointer/owning_ptr.hh>
@@ -99,7 +101,10 @@ public:
 	set_temperature(core::Real const &);
 
 	core::scoring::ScoreFunctionOP 
-	get_scorefxn() const;
+	get_score_function() const;
+
+	std::string
+	get_score_function_name() const;
     
 	void 
 	set_score_function( core::scoring::ScoreFunctionOP & );
@@ -128,7 +133,11 @@ public:
 	void
 	set_iters_since_any_improvement(int new_iters_since_any_improvement);
 	
+	int
+	get_iters_max();
 
+	void 
+	set_iters_max(int new_iters_max);
 
 
 public:
@@ -174,11 +183,12 @@ private: // methods
 private: // data
 	core::Real temp_;
 	core::kinematics::MoveMapOP mm_;
-	core::scoring::ScoreFunctionOP sfxn_;
+	core::scoring::ScoreFunctionOP score_function_;
 	core::optimization::AtomTreeMinimizer atm_;
 	float rotation_stdev_;
 	int iters_since_best_;
 	int iters_since_any_improvement_;
+	int iters_max_;
 };
 
 std::ostream &
