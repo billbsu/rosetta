@@ -47,40 +47,27 @@ public:
 
 	void setUp() {
 		core_init();
-		// protocols::moves::MoverOP base_mover_op =  protocols::moves::MoverFactory::get_instance()->newMover("BootCampMover");
-		// protocols::bootcamp::BootCampMoverOP bcm_op = utility::pointer::dynamic_pointer_cast<protocols::bootcamp::BootCampMover> (base_mover_op);
-		core::scoring::ScoreFunctionOP sfxn = core::scoring::ScoreFunctionOP( new core::scoring::ScoreFunction );
-		// data.add( "score_function_obj_name" , "testing123", sfxn );
+		base_mover_op =  protocols::moves::MoverFactory::get_instance()->newMover("BootCampMover");
+		bcm_op = utility::pointer::dynamic_pointer_cast<protocols::bootcamp::BootCampMover> (base_mover_op);
+		sfxn = core::scoring::ScoreFunctionOP( new core::scoring::ScoreFunction );
+
 
 	}
 
 	void tearDown() {
-		// base_mover_op = nullptr;
-		// bcm_op = nullptr;
-		// sfxn = nullptr;
+		base_mover_op = nullptr;
+		bcm_op = nullptr;
+		sfxn = nullptr;
 
 	}
 
 	void test_mover_creator() {
 
-		protocols::moves::MoverOP base_mover_op =  protocols::moves::MoverFactory::get_instance()->newMover("BootCampMover");
-		protocols::bootcamp::BootCampMoverOP bcm_op = utility::pointer::dynamic_pointer_cast<protocols::bootcamp::BootCampMover> (base_mover_op);
-		basic::datacache::DataMap data;
-		core::scoring::ScoreFunctionOP sfxn = core::scoring::ScoreFunctionOP( new core::scoring::ScoreFunction );
-		data.add( "score_function_obj_name" , "testing123", sfxn );
-
-		TS_ASSERT(bcm_op != nullptr)
+		TS_ASSERT(bcm_op != nullptr);
 	}
 
 
 	void test_tag_iter() {
-
-		protocols::moves::MoverOP base_mover_op =  protocols::moves::MoverFactory::get_instance()->newMover("BootCampMover");
-		protocols::bootcamp::BootCampMoverOP bcm_op = utility::pointer::dynamic_pointer_cast<protocols::bootcamp::BootCampMover> (base_mover_op);
-		basic::datacache::DataMap data;
-		core::scoring::ScoreFunctionOP sfxn = core::scoring::ScoreFunctionOP( new core::scoring::ScoreFunction );
-		data.add( "score_function_obj_name" , "testing123", sfxn );
-
 
 		utility::tag::TagCOP tag = tagptr_from_string("<BootCampMover name=\"test\" iters_since_best=\"5\"  iters_max=\"10\" iters_since_any_improvement=\"2\" />");
 		bcm_op->parse_my_tag(tag, data);
@@ -90,13 +77,7 @@ public:
 	}
 
 	void test_tag_scorefunction() {
-
-		protocols::moves::MoverOP base_mover_op =  protocols::moves::MoverFactory::get_instance()->newMover("BootCampMover");
-		protocols::bootcamp::BootCampMoverOP bcm_op = utility::pointer::dynamic_pointer_cast<protocols::bootcamp::BootCampMover> (base_mover_op);
-		basic::datacache::DataMap data;
-		core::scoring::ScoreFunctionOP sfxn = core::scoring::ScoreFunctionOP( new core::scoring::ScoreFunction );
 		data.add( "score_function_obj_name" , "testing123", sfxn );
-
 
 		utility::tag::TagCOP tag = tagptr_from_string("<BootCampMover name=\"test\" score_function_name=\"ref2015\" />");
 		bcm_op->parse_my_tag(tag, data);
@@ -108,10 +89,10 @@ public:
 	}
 
 	private:
-		// protocols::moves::MoverOP base_mover_op;
-		// protocols::bootcamp::BootCampMoverOP bcm_op;
-		// core::scoring::ScoreFunctionOP sfxn;
-		// basic::datacache::DataMap data;
+		protocols::moves::MoverOP base_mover_op;
+		protocols::bootcamp::BootCampMoverOP bcm_op;
+		core::scoring::ScoreFunctionOP sfxn;
+		basic::datacache::DataMap data;
 
 
 };
