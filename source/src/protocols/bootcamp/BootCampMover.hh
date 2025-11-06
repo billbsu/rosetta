@@ -51,12 +51,14 @@
 
 #include <utility/vector1.hh>
 #include <utility/pointer/owning_ptr.hh>
+//numeric headers
+#include <numeric/random/random.hh>
 
 namespace protocols {
 namespace bootcamp {
 
-//numeric headers
-#include <numeric/random/random.hh>
+
+
 
 
 
