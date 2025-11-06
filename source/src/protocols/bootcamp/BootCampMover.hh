@@ -78,7 +78,9 @@ public:
 
 	/// @brief Destructor (important for properly forward-declaring smart-pointer members)
 	~BootCampMover() override;
-
+	
+	/// @brief Copy Constructor
+	BootCampMover( BootCampMover const&);
 
 public:
 
@@ -95,10 +97,10 @@ public:
 	show( std::ostream & output = std::cout ) const override;
 
 	core::Real 
-	get_temperature() const; 
+	get_temp() const; 
     
 	void 
-	set_temperature(core::Real const &);
+	set_temp(core::Real const &);
 
 	core::scoring::ScoreFunctionOP 
 	get_score_function() const;
@@ -116,25 +118,25 @@ public:
 	set_movemap( core::kinematics::MoveMapOP new_movemap );
 
 	float
-	get_rotation_stdev();
+	get_rotation_stdev() const;
 
 	void
 	set_rotation_stdev(float new_rotation_stdev);
 
 	int
-	get_iters_since_best();
+	get_iters_since_best() const;
 
 	void
 	set_iters_since_best(int new_iters_since_best);
 	
 	int
-	get_iters_since_any_improvement();
+	get_iters_since_any_improvement() const;
 
 	void
 	set_iters_since_any_improvement(int new_iters_since_any_improvement);
 	
 	int
-	get_iters_max();
+	get_iters_max() const;
 
 	void 
 	set_iters_max(int new_iters_max);

@@ -46,8 +46,8 @@ namespace bootcamp {
 
 /// @brief Default constructor
 BootCampMover::BootCampMover():
-	protocols::moves::Mover( BootCampMover::mover_name() )
-{
+	protocols::moves::Mover( BootCampMover::mover_name() ){
+	this->temp_ = 1;
 	this->score_function_ = core::scoring::get_score_function();
 	this->rotation_stdev_ = 10;
 	this->iters_since_best_ = 1000;
@@ -59,6 +59,22 @@ BootCampMover::BootCampMover():
 ////////////////////////////////////////////////////////////////////////////////
 /// @brief Destructor (important for properly forward-declaring smart-pointer members)
 BootCampMover::~BootCampMover(){}
+
+
+///////////////////////////////////////////////////////////////////////
+/// @brief Copy Constructor
+BootCampMover::BootCampMover( protocols::bootcamp::BootCampMover const & original ) : protocols::moves::Mover(original) {
+	this->rotation_stdev_ = original.get_rotation_stdev();
+	this->iters_since_best_ = original.get_iters_since_best();
+	this->iters_since_any_improvement_ = original.get_iters_since_any_improvement();
+	this->iters_max_ = original.get_iters_max();
+	this->temp_ = original.get_temp();
+	(this->mm_)->import(*(original.get_movemap()));
+	this->score_function_ = (original.get_score_function())->clone();
+
+
+}
+
 
 ////////////////////////////////////////////////////////////////////////////////
 	/// Mover Methods ///
@@ -157,12 +173,12 @@ BootCampMover::apply( core::pose::Pose& mypose){
 }
 
 core::Real 
-BootCampMover::get_temperature() const {
+BootCampMover::get_temp() const {
 	return this->temp_;
 } 
 
 void 
-BootCampMover::set_temperature(core::Real const & temperature) {
+BootCampMover::set_temp(core::Real const & temperature) {
 	this->temp_ = temperature;
 }
 
@@ -192,7 +208,7 @@ BootCampMover::set_movemap( core::kinematics::MoveMapOP new_movemap ) {
 }
 
 float
-BootCampMover::get_rotation_stdev() {
+BootCampMover::get_rotation_stdev() const {
 	return this->rotation_stdev_;
 }
 
@@ -202,7 +218,7 @@ BootCampMover::set_rotation_stdev(float new_rotation_stdev) {
 }
 
 int
-BootCampMover::get_iters_since_best(){
+BootCampMover::get_iters_since_best() const {
 	return this->iters_since_best_;
 }
 
@@ -212,7 +228,7 @@ BootCampMover::set_iters_since_best(int new_iters_since_best) {
 }
 
 int
-BootCampMover::get_iters_since_any_improvement() {
+BootCampMover::get_iters_since_any_improvement() const {
 	return this->iters_since_any_improvement_;
 }
 
@@ -222,7 +238,7 @@ BootCampMover::set_iters_since_any_improvement(int new_iters_since_any_improveme
 }
 
 int
-BootCampMover::get_iters_max() {
+BootCampMover::get_iters_max() const {
 	return this->iters_max_;
 }
 
