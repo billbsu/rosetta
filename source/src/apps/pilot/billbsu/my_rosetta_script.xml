@@ -4,7 +4,7 @@
 	<FILTERS>
 	</FILTERS>
 	<MOVERS>
-        <BootCampMover name="bootcamp_mover" temp="1" rotation_stdev="10" iters_since_best="1000" iters_since_any_improvement="100" iters_max="100000" score_function_name="ref2015" />
+          <BootCampMover name="bootcamp_mover" temp="1" rotation_stdev="10" iters_since_best="100" iters_since_any_improvement="10" iters_max="1000" score_function_name="ref2015" />
 	</MOVERS>
 	<PROTOCOLS>
         <Add mover_name ="bootcamp_mover"/>

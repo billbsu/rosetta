@@ -111,8 +111,7 @@ BootCampMover::apply( core::pose::Pose& mypose){
 	core::pose::Pose copy_pose;
 	int iters_since_best = 0;
 	int iters_since_any_improvement = 0;
-	int iters_max = 0;
-	while (iters_max < this->iters_max_ && iters_since_best < this->iters_since_best_ && iters_since_any_improvement < this->iters_since_any_improvement_) {
+	while (num_iters < this->iters_max_ && iters_since_best < this->iters_since_best_ && iters_since_any_improvement < this->iters_since_any_improvement_) {
 		core::Size randres = static_cast< core::Size > (numeric::random::uniform() * pose_size + 1);
 		core::Real pert1 = numeric::random::gaussian()*rotation_stdev_;
 		core::Real pert2 = numeric::random::gaussian()*rotation_stdev_;
