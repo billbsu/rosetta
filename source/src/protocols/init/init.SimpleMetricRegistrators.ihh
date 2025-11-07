@@ -123,6 +123,8 @@ static SimpleMetricRegistrator< protocols::analysis::simple_metrics::SequenceRec
 // Added by VKM, 22 Apr. 2018:
 static SimpleMetricRegistrator< protocols::analysis::burial_metrics::PolarGroupBurialPyMolStringMetricCreator > reg_PolarGroupBurialPyMolStringMetricCreator;
 
+static SimpleMetricRegistrator< protocols::bootcamp::PerResidueBfactorBootcampCreator> reg_PerResidueBfactorBootcampCreator;
+
 // Added by VKM, 19 April 2020:
 static SimpleMetricRegistrator< protocols::cyclic_peptide::PeptideInternalHbondsMetricCreator > reg_PeptideInternalHbondsMetricCreator;
 
