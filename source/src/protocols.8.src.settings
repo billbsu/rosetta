@@ -19,6 +19,7 @@ sources = {
 	],
 	"protocols/bootcamp" : [
 		"BootCampMover",
+		"PerResidueBfactorBootcamp",
 	],
 }
 include_path = [
