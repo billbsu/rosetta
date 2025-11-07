@@ -22,6 +22,9 @@
 #include <protocols/moves/PyMOLMover.fwd.hh>
 #include <protocols/moves/PyMOLMover.hh>
 #include <protocols/bootcamp/fold_tree_from_ss.hh>
+#include <protocols/loops/Loop.hh>
+#include <protocols/loops/loop_closure/ccd/CCDLoopClosureMover.hh>
+
 
 // Protocol headers
 #include <protocols/filters/Filter.fwd.hh>
@@ -55,6 +58,7 @@
 #include <utility/pointer/owning_ptr.hh>
 //numeric headers
 #include <numeric/random/random.hh>
+
 
 namespace protocols {
 namespace bootcamp {

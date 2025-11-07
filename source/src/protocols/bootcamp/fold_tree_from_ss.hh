@@ -13,6 +13,7 @@
 #include <iostream>
 #include <vector>
 #include <array>
+#include <map>
 
 #include <utility/vector1.hh>
 
@@ -22,6 +23,7 @@
 #include <core/scoring/dssp/Dssp.hh>
 
 #include <core/kinematics/FoldTree.hh>
+#include <protocols/loops/Loop.hh>
 
 
 namespace protocols {
@@ -42,6 +44,8 @@ fold_tree_from_dssp_string(std::string dssp_string, core::Size num_residues);
 core::kinematics::FoldTree 
 fold_tree_from_ss(core::pose::Pose pose);
 
+std::map<core::Size, protocols::loops::Loop>
+get_possible_loops_from_fold_tree(core::kinematics::FoldTree ft, core::Size num_residues);
 
 
 

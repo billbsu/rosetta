@@ -113,5 +113,34 @@ namespace bootcamp {
 		core::Size num_residues = pose.size();
 		return fold_tree_from_dssp_string(dssp_string, num_residues);
 	}
+
+	std::map<core::Size, protocols::loops::Loop>
+	get_possible_loops_from_fold_tree(core::kinematics::FoldTree ft, core::Size num_residues){
+		std::map<core::Size, protocols::loops::Loop> loop_map;
+		core::Size cutpoint;
+		
+		for (std::vector<core::kinematics::Edge>::const_iterator edge = ft.begin(); edge < ft.end(); edge++) {
+			if (edge->label() > 0) { 
+				continue;
+			} // jump edge 
+			if ((int) edge->stop() == 1 || edge->stop() == num_residues) { continue;} // N-term or C-term edge 
+			//edge case was annoying to catch so we're doing it this way instead (don't make assumption that every cutpoint has 2 peptide edges)
+			if ( edge->start() > edge->stop()) {
+				cutpoint = edge->stop() - 1;
+				
+			} else {
+				cutpoint = edge->stop();
+			}
+			loop_map[cutpoint] = protocols::loops::Loop(cutpoint - 2, cutpoint+2, cutpoint);
+
+			
+			
+
+			
+		}
+		return(loop_map);
+	}
+
+	
 }    
 }

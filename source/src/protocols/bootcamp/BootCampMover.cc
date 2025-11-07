@@ -91,13 +91,17 @@ void
 BootCampMover::apply( core::pose::Pose& mypose){
 
 	core::kinematics::FoldTree my_ft = protocols::bootcamp::fold_tree_from_ss(mypose);
+	core::Size pose_size = mypose.size();
 	mypose.fold_tree(my_ft);
+	std::map<core::Size, protocols::loops::Loop> loop_map = protocols::bootcamp::get_possible_loops_from_fold_tree(my_ft, pose_size);
 	core::pose::correctly_add_cutpoint_variants(mypose);
+
+	
 	
 	score_function_->set_weight(core::scoring::ScoreType::linear_chainbreak, 1);
 	protocols::moves::MonteCarlo my_mont(mypose, *score_function_, this->temp_);
 	
-	core::Size pose_size = mypose.size();
+	
 	
 
 	
@@ -111,6 +115,19 @@ BootCampMover::apply( core::pose::Pose& mypose){
 	core::pose::Pose copy_pose;
 	int iters_since_best = 0;
 	int iters_since_any_improvement = 0;
+	core::kinematics::Edge randres_edge;
+	protocols::loops::Loop ccd_loop;
+	core::Size edge_start;
+	core::Size edge_stop;
+	protocols::loops::loop_closure::ccd::CCDLoopClosureMover ccd;
+	ccd.movemap(this->mm_);
+
+	std::cout << "CUTS: ";
+    for (const auto& pair : loop_map) {
+        std::cout << pair.first << " ";
+    }
+    std::cout << std::endl;
+
 	while (num_iters < this->iters_max_ && iters_since_best < this->iters_since_best_ && iters_since_any_improvement < this->iters_since_any_improvement_) {
 		core::Size randres = static_cast< core::Size > (numeric::random::uniform() * pose_size + 1);
 		core::Real pert1 = numeric::random::gaussian()*rotation_stdev_;
@@ -120,7 +137,29 @@ BootCampMover::apply( core::pose::Pose& mypose){
 		mypose.set_phi(randres, orig_phi + pert1);
 		mypose.set_psi(randres, orig_psi + pert2);
 		
+
+		if (! my_ft.is_jump_point(randres) ) {
+
+			randres_edge = my_ft.get_residue_edge(randres);
+			edge_start = randres_edge.start();
+			edge_stop = randres_edge.stop();
+			
+			if (!(edge_stop == 1 || edge_stop == pose_size)){
+				if (edge_start > edge_stop) {
+					ccd_loop = loop_map[edge_stop - 1];
+				} else {
+					ccd_loop = loop_map[edge_stop];
+				}
+
+				ccd.loop(ccd_loop);
+				ccd.apply(mypose);
+			}
+
+
 		
+			
+		}
+
 		core::pack::task::PackerTaskOP repack_task = core::pack::task::TaskFactory::create_packer_task(mypose);
 		repack_task->restrict_to_repacking();
 		core::pack::pack_rotamers( mypose, *score_function_, repack_task );
@@ -292,11 +331,7 @@ BootCampMover::parse_my_tag(
 		std::string score_function_obj_name = tag->getOption<std::string>("score_function_obj_name");
 		// i went through like 9 files to get this next line
 		this->score_function_ = data.get_ptr< core::scoring::ScoreFunction >( "score_function_obj_name", score_function_obj_name );
-	}
-	std::cout << "===================================================" <<std::endl;
-	std::cout << this->mm_ << std::endl;
-	std::cout << "===================================================" <<std::endl;
-		
+	}	
 	
 
 }
