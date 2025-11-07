@@ -3,10 +3,16 @@
 	</TASKOPERATIONS>
 	<FILTERS>
 	</FILTERS>
+	<SIMPLE_METRICS>
+		<PerResidueBfactorBootcamp name="bfactor_bootcamp" atom_type = "CA"/>
+	</SIMPLE_METRICS>
 	<MOVERS>
-          <BootCampMover name="bootcamp_mover" temp="1" rotation_stdev="10" iters_since_best="100" iters_since_any_improvement="10" iters_max="1000" score_function_name="ref2015" />
+        <BootCampMover name="bootcamp_mover" temp="1" rotation_stdev="10" iters_since_best="100" iters_since_any_improvement="10" iters_max="10" score_function_name="ref2015" />
+		<RunSimpleMetrics name="run_metrics1" metrics="bfactor_bootcamp" prefix="m1_"/>
+
 	</MOVERS>
 	<PROTOCOLS>
         <Add mover_name ="bootcamp_mover"/>
+		<Add mover_name="run_metrics1"/>
 	</PROTOCOLS>
 </ROSETTASCRIPTS>

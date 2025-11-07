@@ -14,6 +14,8 @@
 // Unit headers
 #include <protocols/bootcamp/PerResidueBfactorBootcamp.hh>
 #include <protocols/bootcamp/PerResidueBfactorBootcampCreator.hh>
+#include <core/pose/PDBInfo.hh>
+#include <core/pose/Pose.hh>
 
 // Core headers
 #include <core/simple_metrics/PerResidueRealMetric.hh>
@@ -22,6 +24,7 @@
 #include <core/select/residue_selector/ResidueSelector.hh>
 #include <core/select/residue_selector/util.hh>
 #include <core/select/util.hh>
+#include <core/conformation/Residue.hh>
 
 // Basic/Utility headers
 #include <basic/Tracer.hh>
@@ -83,7 +86,7 @@ PerResidueBfactorBootcamp::name_static() {
 std::string
 PerResidueBfactorBootcamp::metric() const {
 
-	return "SHORT_NAME_FOR_SCOREFILE_HEADER_DEFAULT";
+	return "b_factor";
 }
 
 void
@@ -96,8 +99,8 @@ PerResidueBfactorBootcamp::parse_my_tag(
 	PerResidueRealMetric::parse_per_residue_tag( tag, datamap );
 
 
-	if (tag->hasOption("bogus_option")){
-		return;
+	if (tag->hasOption("atom_type")){
+		this->atom_type_ = tag->getOption<std::string>("atom_type");
 	}
 }
 
@@ -107,7 +110,7 @@ PerResidueBfactorBootcamp::provide_xml_schema( utility::tag::XMLSchemaDefinition
 	using namespace core::select::residue_selector;
 
 	AttributeList attlist;
-	attlist + XMLSchemaAttribute::attribute_w_default("bogus_option", xsct_rosetta_bool, "test bogus option", "false");
+	attlist + XMLSchemaAttribute::attribute_w_default("atom_type", xs_string, "", "ALL");
 
 	//attributes_for_parse_residue_selector( attlist, "residue_selector",
 	//	"Selector specifying residues." );
@@ -119,6 +122,41 @@ PerResidueBfactorBootcamp::provide_xml_schema( utility::tag::XMLSchemaDefinition
 std::map< core::Size, core::Real >
 PerResidueBfactorBootcamp::calculate(const core::pose::Pose & pose) const {
 	utility::vector1< core::Size > selection1 = selection_positions(get_selector()->apply(pose));
+
+	std::cout << "======================" << std::endl;
+	std::cout << this->atom_type_ << std::endl;
+	std::cout << "======================" << std::endl;
+
+	std::map<core::Size, core::Real> bfactor_map;
+	for (core::Size pose_resnum : selection1) {
+		core::conformation::Residue res = pose.residue(pose_resnum);
+		std::string pdb_resnum_string =(pose.pdb_info())->pose2pdb(pose_resnum, " ");
+		core::Size pdb_resnum = std::stoi(utility::string_split(pdb_resnum_string, ' ')[1]);
+
+
+		for (int atom_num {1}; atom_num <= (int) (res.atoms()).size(); atom_num++) {
+			//std::cout << "'" << res.atom_name(atom_num) << "'" << std::endl;
+			if (this->atom_type_ == utility::trim(res.atom_name(atom_num), " " )) {
+				
+				bfactor_map[pose_resnum] = pose.pdb_info()->bfactor(pdb_resnum, atom_num);
+			}
+		}
+		
+
+	}
+
+	return bfactor_map;
+
+
+	// std::map< core::Size, core::Real > b_fact_map;
+	// for ( core::Size resi_index : selection1 ) {
+	// 	//Make sure atom name is in residue before getting the b factor
+	// 	if ( pose.residue_type(resi_index).has( atom_type_ ) ) {
+	// 		b_fact_map[resi_index] = pose.pdb_info()->bfactor(resi_index,pose.residue_type(resi_index).atom_index(atom_type_));
+	// 	}
+	// }
+	// //pose.residue();
+	// return b_fact_map;
 
 }
 
